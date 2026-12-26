@@ -681,7 +681,8 @@ def test_convert_poetry(project):
     assert result["scripts"] == {"poetry": "poetry.console:run"}
     assert result["entry-points"]["blogtool.parsers"] == {".rst": "some_module:SomeClass"}
     build = settings["build"]
-    assert build["includes"] == ["lib/my_package", "tests", "CHANGELOG.md"]
+    assert build["includes"] == ["lib/my_package", "CHANGELOG.md"]
+    assert build["source-includes"] == ["tests"]
     assert build["excludes"] == ["my_package/excluded.py"]
 
 
@@ -720,6 +721,24 @@ def test_convert_poetry_include_for_wheel(project, formats):
 
     assert settings["build"]["includes"] == ["data/schema.json"]
     assert settings["build"]["source-includes"] == ["docs"]
+
+
+def test_convert_poetry_sdist_only_package(project):
+    pyproject = project.root / "pyproject.toml"
+    pyproject.write_text(
+        '[tool.poetry]\nname = "demo"\nversion = "0.1.0"\n'
+        "packages = [\n"
+        '    {include = "demo", format = ["sdist", "wheel"]},\n'
+        '    {include = "benchmarks", format = "sdist"},\n'
+        '    {include = "helpers", from = "lib", format = ["sdist"]},\n'
+        "]\n"
+        "[tool.poetry.dependencies]\n",
+        encoding="utf-8",
+    )
+    _, settings = poetry.convert(project, pyproject, ns())
+
+    assert settings["build"]["includes"] == ["demo"]
+    assert settings["build"]["source-includes"] == ["benchmarks", "lib/helpers"]
 
 
 def test_convert_poetry_develop_dependency(project):

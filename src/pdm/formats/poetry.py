@@ -334,7 +334,9 @@ class PoetryMetaConverter(MetaConverter):
             include = item["include"]
             if item.get("from"):
                 include = Path(str(item.get("from")), include).as_posix()
-            includes.append(include)
+            formats = item.get("format", [])
+            dest = source_includes if "sdist" in formats and "wheel" not in formats else includes
+            dest.append(include)
         for item in source.pop("include", []):
             if not isinstance(item, dict):
                 includes.append(item)
